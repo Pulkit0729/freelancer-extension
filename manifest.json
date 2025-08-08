@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Freelancer Bid Writer",
+  "version": "1.0.0",
+  "description": "Automatically generate project bids using AI for freelancer.in",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*.freelancer.in/*",
+    "https://freelancer.in/*",
+    "https://openrouter.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.freelancer.in/*",
+        "https://freelancer.in/*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Freelancer Bid Writer"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["styles.css"],
+      "matches": ["https://*.freelancer.in/*", "https://freelancer.in/*"]
+    }
+  ]
+}
