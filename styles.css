@@ -124,3 +124,120 @@
   z-index: 10000;
   position: relative;
 }
+
+/* Polling button styles */
+.freelancer-polling-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #4CAF50, #45a049);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 10000;
+  position: relative;
+  white-space: nowrap;
+}
+
+.freelancer-polling-btn:hover {
+  background: linear-gradient(135deg, #45a049, #3d8b40);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.freelancer-polling-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.freelancer-polling-btn.active {
+  background: linear-gradient(135deg, #f44336, #d32f2f);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.freelancer-polling-btn.active:hover {
+  background: linear-gradient(135deg, #d32f2f, #c62828);
+}
+
+.freelancer-polling-btn svg {
+  animation: rotate 2s linear infinite;
+}
+
+.freelancer-polling-btn.active svg {
+  animation: none;
+}
+
+/* Header container styles */
+.freelancer-polling-header-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Fallback container styles */
+.freelancer-polling-container {
+  z-index: 10000;
+}
+
+@keyframes pulse {
+  0%, 100% { 
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1), 0 0 0 0 rgba(244, 67, 54, 0.7);
+  }
+  50% { 
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15), 0 0 0 10px rgba(244, 67, 54, 0);
+  }
+}
+
+@keyframes rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Polling feedback styles */
+.freelancer-polling-feedback {
+  z-index: 10001;
+  animation: slideIn 0.3s ease-out;
+}
+
+/* Responsive design for polling button */
+@media (max-width: 768px) {
+  .freelancer-polling-container {
+    top: 10px !important;
+    right: 10px !important;
+  }
+  
+  .freelancer-polling-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  
+  .freelancer-polling-header-container {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .freelancer-polling-btn span {
+    display: none;
+  }
+  
+  .freelancer-polling-btn {
+    padding: 8px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    justify-content: center;
+  }
+  
+  .freelancer-polling-header-container {
+    margin-left: 8px;
+  }
+}

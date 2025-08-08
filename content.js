@@ -8,11 +8,42 @@ class FreelancerBidInjector {
     this.urlCheckInterval = null;
     this.currentUrl = window.location.href;
     
+    // Polling feature variables
+    this.isPolling = false;
+    this.pollingInterval = null;
+    this.pollingButton = null;
+    this.isPollingButtonInjected = false;
+    this.pollingStateRestored = false;
+    
     console.log('Freelancer Bid Writer: Initializing on', this.currentUrl);
+    
+    // Clean up on page unload
+    window.addEventListener('beforeunload', () => {
+      this.cleanup();
+    });
     
     // Start immediately and aggressively
     this.init();
     this.startUrlMonitoring();
+    
+    // Restore polling state after initialization
+    setTimeout(() => {
+      this.restorePollingState();
+    }, 100);
+  }
+
+  async savePollingState() {
+    try {
+      const state = {
+        freelancer_polling_active: this.isPolling,
+        freelancer_polling_url: window.location.href
+      };
+      console.log('Freelancer Bid Writer: Saving polling state:', state);
+      await chrome.storage.local.set(state);
+      console.log('Freelancer Bid Writer: Polling state saved successfully');
+    } catch (error) {
+      console.log('Freelancer Bid Writer: Could not save polling state:', error);
+    }
   }
 
   init() {
@@ -205,8 +236,11 @@ class FreelancerBidInjector {
       this.isInjected = false;
       this.retryCount = 0;
       
+      // Reset polling state
+      this.isPollingButtonInjected = false;
+      
       // Remove existing buttons
-      const existingButtons = document.querySelectorAll('.freelancer-ai-bid-btn, .freelancer-ai-btn-container');
+      const existingButtons = document.querySelectorAll('.freelancer-ai-bid-btn, .freelancer-ai-btn-container, .freelancer-polling-btn, .freelancer-polling-container, .freelancer-polling-header-container');
       existingButtons.forEach(btn => btn.remove());
       
       // Try injection multiple times with different delays
@@ -220,12 +254,31 @@ class FreelancerBidInjector {
   }
 
   attemptInjection() {
-    if (!this.shouldInjectOnCurrentPage()) {
-      console.log('Freelancer Bid Writer: Not a project page, skipping injection');
-      return;
+    // Check for project listing page (for polling feature)
+    if (this.isProjectListingPage()) {
+      console.log('Freelancer Bid Writer: On projects listing page, injecting polling button');
+      this.injectPollingButton();
     }
     
-    this.injectBidButton();
+    // Check for individual project page (for bid button)
+    if (this.shouldInjectOnCurrentPage()) {
+      console.log('Freelancer Bid Writer: On individual project page, injecting bid button');
+      this.injectBidButton();
+    }
+    
+    // Log if neither condition is met
+    if (!this.isProjectListingPage() && !this.shouldInjectOnCurrentPage()) {
+      console.log('Freelancer Bid Writer: Not on a relevant page, current URL:', window.location.href);
+    }
+  }
+
+  isProjectListingPage() {
+    const url = window.location.href;
+    // Check if we're on the projects listing page
+    return url.includes('freelancer.in') && 
+           (url.includes('/search/projects') || 
+            (url.includes('/projects') && !url.includes('/projects/')) ||
+            url.endsWith('/projects'));
   }
 
   shouldInjectOnCurrentPage() {
@@ -549,6 +602,304 @@ class FreelancerBidInjector {
     setTimeout(() => {
       feedback.remove();
     }, 3000);
+  }
+
+  injectPollingButton() {
+    if (this.isPollingButtonInjected) return;
+    
+    console.log('Freelancer Bid Writer: Attempting to inject polling button, current polling state:', this.isPolling);
+
+    // Check if button already exists
+    if (document.querySelector('.freelancer-polling-btn')) {
+      console.log('Freelancer Bid Writer: Polling button already exists');
+      this.isPollingButtonInjected = true;
+      return;
+    }
+
+    // Find a good location to inject the polling button
+    const insertLocation = this.findPollingButtonLocation();
+    if (!insertLocation) {
+      console.log('Freelancer Bid Writer: Could not find location for polling button, retrying...');
+      setTimeout(() => this.injectPollingButton(), 2000);
+      return;
+    }
+
+    // Create the polling button
+    this.pollingButton = document.createElement('button');
+    this.pollingButton.type = 'button';
+    this.pollingButton.className = 'freelancer-polling-btn';
+    
+    // Set initial button state based on polling status
+    this.updatePollingButtonState();
+
+    // Add click handler
+    this.pollingButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.togglePolling();
+    });
+
+    // Insert the button
+    insertLocation.appendChild(this.pollingButton);
+    this.isPollingButtonInjected = true;
+    console.log('Freelancer Bid Writer: Polling button injected successfully, state:', this.isPolling);
+    
+    // If polling was already active, start the interval
+    if (this.isPolling && !this.pollingInterval) {
+      console.log('Freelancer Bid Writer: Starting polling interval after button injection');
+      this.startPollingInternal();
+    }
+  }
+
+  updatePollingButtonState() {
+    if (!this.pollingButton) return;
+    
+    if (this.isPolling) {
+      this.pollingButton.classList.add('active');
+      this.pollingButton.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 6H18V18H6V6Z" fill="currentColor"/>
+        </svg>
+        <span>Stop Refresh</span>
+      `;
+    } else {
+      this.pollingButton.classList.remove('active');
+      this.pollingButton.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 4V1L8 5L12 9V6C15.31 6 18 8.69 18 12C18 13.01 17.75 13.97 17.3 14.8L18.76 16.26C19.54 15.03 20 13.57 20 12C20 7.58 16.42 4 12 4ZM12 18C8.69 18 6 15.31 6 12C6 10.99 6.25 10.03 6.7 9.2L5.24 7.74C4.46 8.97 4 10.43 4 12C4 16.42 7.58 20 12 20V23L16 19L12 15V18Z" fill="currentColor"/>
+        </svg>
+        <span>Auto Refresh</span>
+      `;
+    }
+  }
+
+  findPollingButtonLocation() {
+    // Try to find the search results header area first (preferred location)
+    const searchResultsLocations = [
+      document.querySelector('.SearchResultsHeader-details'),
+      document.querySelector('.SearchResultsHeader-title'),
+      document.querySelector('.SearchResultsHeader'),
+      document.querySelector('[class*="SearchResultsHeader"]')
+    ].filter(Boolean);
+
+    if (searchResultsLocations.length > 0) {
+      const headerElement = searchResultsLocations[0];
+      
+      // Look for existing action containers in the header
+      let actionContainer = headerElement.querySelector('.SearchResultsHeader-my-lists-button')?.parentElement ||
+                           headerElement.querySelector('[class*="action"]') ||
+                           headerElement.querySelector('[class*="button"]');
+      
+      if (!actionContainer) {
+        // Create a container and insert it in the header details section
+        const container = document.createElement('div');
+        container.className = 'freelancer-polling-header-container';
+        container.style.cssText = `
+          display: flex;
+          align-items: center;
+          margin-left: auto;
+          gap: 8px;
+        `;
+        
+        // Try to insert into the header details section which uses flex with space-between
+        const detailsElement = document.querySelector('.SearchResultsHeader-details');
+        if (detailsElement) {
+          detailsElement.appendChild(container);
+          return container;
+        } else {
+          // Fallback: append to the header element
+          headerElement.appendChild(container);
+          return container;
+        }
+      } else {
+        // Insert into existing action container
+        return actionContainer;
+      }
+    }
+
+    // Fallback to other header areas if SearchResultsHeader not found
+    const fallbackLocations = [
+      // Look for header areas
+      document.querySelector('header'),
+      document.querySelector('.header'),
+      document.querySelector('[class*="header"]'),
+      // Look for navigation areas
+      document.querySelector('nav'),
+      document.querySelector('.nav'),
+      document.querySelector('[class*="nav"]'),
+      // Look for toolbar areas
+      document.querySelector('.toolbar'),
+      document.querySelector('[class*="toolbar"]'),
+      // Look for filter/sort areas
+      document.querySelector('[class*="filter"]'),
+      document.querySelector('[class*="sort"]'),
+      // Look for main content area
+      document.querySelector('main'),
+      document.querySelector('.main'),
+      document.querySelector('[class*="main"]')
+    ].filter(Boolean);
+
+    if (fallbackLocations.length > 0) {
+      // Create a fixed position container as fallback
+      const container = document.createElement('div');
+      container.className = 'freelancer-polling-container';
+      container.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 10000;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        padding: 8px;
+      `;
+      
+      document.body.appendChild(container);
+      return container;
+    }
+
+    return null;
+  }
+
+  togglePolling() {
+    if (this.isPolling) {
+      this.stopPolling();
+    } else {
+      this.startPolling();
+    }
+  }
+
+  startPolling() {
+    if (this.isPolling) return;
+    
+    this.isPolling = true;
+    console.log('Freelancer Bid Writer: Starting auto refresh every 10 seconds');
+    
+    // Save state to storage
+    this.savePollingState();
+    
+    this.startPollingInternal();
+    this.showPollingFeedback('Auto refresh started (every 10 seconds)', 'success');
+  }
+
+  startPollingInternal() {
+    // Update button appearance if button exists
+    this.updatePollingButtonState();
+    
+    // Start the polling interval
+    this.pollingInterval = setInterval(() => {
+      console.log('Freelancer Bid Writer: Auto refreshing page...');
+      window.location.reload();
+    }, 10000); // 10 seconds
+  }
+
+  stopPolling() {
+    if (!this.isPolling) return;
+    
+    this.isPolling = false;
+    console.log('Freelancer Bid Writer: Stopping auto refresh');
+    
+    // Clear state from storage
+    this.clearPollingState();
+    
+    // Clear the interval
+    if (this.pollingInterval) {
+      clearInterval(this.pollingInterval);
+      this.pollingInterval = null;
+    }
+    
+    // Update button appearance
+    this.updatePollingButtonState();
+    
+    this.showPollingFeedback('Auto refresh stopped', 'info');
+  }
+
+  showPollingFeedback(message, type) {
+    const feedback = document.createElement('div');
+    feedback.className = `freelancer-polling-feedback ${type}`;
+    feedback.textContent = message;
+    feedback.style.cssText = `
+      position: fixed;
+      top: 70px;
+      right: 20px;
+      z-index: 10001;
+      background: ${type === 'success' ? '#4CAF50' : type === 'error' ? '#f44336' : '#2196F3'};
+      color: white;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    `;
+    
+    document.body.appendChild(feedback);
+    
+    setTimeout(() => {
+      feedback.remove();
+    }, 3000);
+  }
+
+  async restorePollingState() {
+    console.log('Freelancer Bid Writer: Attempting to restore polling state');
+    
+    try {
+      const result = await chrome.storage.local.get(['freelancer_polling_active', 'freelancer_polling_url']);
+      
+      // Only restore if we're on the same URL (or similar project listing page)
+      if (result.freelancer_polling_active && 
+          result.freelancer_polling_url && 
+          this.isProjectListingPage()) {
+        
+        console.log('Freelancer Bid Writer: Restoring polling state');
+        this.isPolling = true;
+        
+        // Wait a bit for the page to load, then start polling
+        setTimeout(() => {
+          if (this.isProjectListingPage()) {
+            this.startPollingInternal();
+            // Show a subtle feedback that polling was restored
+            this.showPollingFeedback('Auto refresh resumed', 'success');
+            
+            // Ensure button state is updated after injection
+            setTimeout(() => {
+              this.updatePollingButtonState();
+            }, 500);
+          }
+        }, 2000);
+      }
+    } catch (error) {
+      console.log('Freelancer Bid Writer: Could not restore polling state:', error);
+    }
+  }
+
+  async clearPollingState() {
+    try {
+      await chrome.storage.local.remove(['freelancer_polling_active', 'freelancer_polling_url']);
+    } catch (error) {
+      console.log('Freelancer Bid Writer: Could not clear polling state:', error);
+    }
+  }
+
+  cleanup() {
+    console.log('Freelancer Bid Writer: Cleaning up...');
+    
+    // Stop polling
+    // this.stopPolling();
+    
+    // Clear URL monitoring interval
+    if (this.urlCheckInterval) {
+      clearInterval(this.urlCheckInterval);
+      this.urlCheckInterval = null;
+    }
+    
+    // Remove all injected elements
+    const elements = document.querySelectorAll(
+      '.freelancer-ai-bid-btn, .freelancer-ai-btn-container, .freelancer-polling-btn, .freelancer-polling-container, .freelancer-polling-header-container'
+    );
+    elements.forEach(el => el.remove());
+    
+    // Reset state
+    this.isInjected = false;
+    this.isPollingButtonInjected = false;
+    this.isPolling = false;
   }
 }
 

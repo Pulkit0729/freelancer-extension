@@ -7,7 +7,7 @@ A powerful Chrome extension that automatically generates professional project pr
 - ?? **AI-Powered Bid Generation**: Uses advanced AI models to create compelling, personalized proposals
 - ?? **Smart Project Analysis**: Automatically extracts project details, budget, skills, and timeline
 - ?? **One-Click Generation**: Simple "Write AI Bid" button integrated into freelancer.in
-- ?? **Auto Refresh Projects**: Polling feature that automatically refreshes the projects listing page every 5 seconds
+- ?? **Auto Refresh Projects**: Polling feature that automatically refreshes the projects listing page every 5 seconds with intelligent placement next to page headings
 - ? **Fast & Reliable**: Modern architecture with error handling and loading states
 - ?? **Secure**: API keys stored locally and encrypted
 - ?? **Responsive Design**: Works on desktop and mobile browsers
@@ -46,7 +46,7 @@ A powerful Chrome extension that automatically generates professional project pr
 
 3. **Auto Refresh Projects (New!)**
    - Go to the projects listing page (freelancer.in/search/projects)
-   - Look for the "Auto Refresh" button in the top-right corner
+   - Look for the "Auto Refresh" button next to the "Top results" heading
    - Click to start automatic page refresh every 5 seconds
    - Click "Stop Refresh" to disable the feature
    - Perfect for staying updated with new project postings
