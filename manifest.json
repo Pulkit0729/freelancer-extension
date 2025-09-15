@@ -6,7 +6,8 @@
   "permissions": [
     "activeTab",
     "storage",
-    "scripting"
+    "scripting",
+    "notifications"
   ],
   "host_permissions": [
     "https://*.freelancer.in/*",
@@ -33,7 +34,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["styles.css"],
+      "resources": ["styles.css", "notif.mp3"],
       "matches": ["https://*.freelancer.in/*", "https://freelancer.in/*"]
     }
   ]

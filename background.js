@@ -138,6 +138,31 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     
     return true;
   }
+
+  // Handle notification requests from content script
+  if (request.action === 'playNotification') {
+    console.log('Freelancer Bid Writer Background: Received notification request');
+    
+    // Create browser notification from background script
+    chrome.notifications.create({
+      type: 'basic',
+      iconUrl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI0ZGNjcwMCI+PHBhdGggZD0iTTEyIDIyYzEuMSAwIDItLjkgMi0yaC00YzAgMS4xLjkgMiAyIDJ6bTYtNnYtNWMwLTMuMDctMS42NC01LjY0LTQuNS02LjMyVjRjMC0uODMtLjY3LTEuNS0xLjUtMS41cy0xLjUuNjctMS41IDEuNXYuNjhDNy42MyA1LjM2IDYgNy45MiA2IDExdjVsLTIgMnYxaDE2di0xbC0yLTJ6Ii8+PC9zdmc+',
+      title: request.data.title || 'Freelancer Project Alert',
+      message: request.data.message || 'New qualifying project found!',
+      priority: 2, // High priority
+      requireInteraction: true
+    }, (notificationId) => {
+      if (chrome.runtime.lastError) {
+        console.error('Freelancer Bid Writer Background: Error creating notification:', chrome.runtime.lastError);
+        sendResponse({ success: false, error: chrome.runtime.lastError.message });
+      } else {
+        console.log('Freelancer Bid Writer Background: Notification created:', notificationId);
+        sendResponse({ success: true, notificationId });
+      }
+    });
+
+    return true; // Keep message channel open for async response
+  }
 });
 
 // Installation handler

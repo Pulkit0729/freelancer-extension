@@ -15,8 +15,14 @@ class FreelancerBidInjector {
     this.isPollingButtonInjected = false;
     this.pollingStateRestored = false;
     
+    // Audio context for notifications
+    this.audioContext = null;
+    this.preloadedAudio = null;
+    
     console.log('Freelancer Bid Writer: Initializing on', this.currentUrl);
     
+    // Initialize audio on first user interaction
+
     // Clean up on page unload
     window.addEventListener('beforeunload', () => {
       this.cleanup();
@@ -31,6 +37,7 @@ class FreelancerBidInjector {
       this.restorePollingState();
     }, 100);
   }
+
 
   async savePollingState() {
     try {
@@ -52,10 +59,16 @@ class FreelancerBidInjector {
     
     // Wait for different loading states
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => this.attemptInjection());
+      document.addEventListener('DOMContentLoaded', () => {
+        this.attemptInjection();
+        this.checkProjectsOnPageLoad();
+      });
     }
     
-    window.addEventListener('load', () => this.attemptInjection());
+    window.addEventListener('load', () => {
+      this.attemptInjection();
+      this.checkProjectsOnPageLoad();
+    });
     
     // Continuous attempts for dynamic content
     setTimeout(() => this.attemptInjection(), 500);
@@ -64,6 +77,9 @@ class FreelancerBidInjector {
     setTimeout(() => this.attemptInjection(), 4000);
     setTimeout(() => this.attemptInjection(), 6000);
     setTimeout(() => this.attemptInjection(), 8000);
+
+    // Also check projects after page loads
+    setTimeout(() => this.checkProjectsOnPageLoad(), 3000);
 
     // Watch for dynamic content changes
     this.observePageChanges();
@@ -250,6 +266,9 @@ class FreelancerBidInjector {
       setTimeout(() => this.attemptInjection(), 2000);
       setTimeout(() => this.attemptInjection(), 4000);
       setTimeout(() => this.attemptInjection(), 6000);
+      
+      // Check projects on URL change for notification
+      setTimeout(() => this.checkProjectsOnPageLoad(), 3000);
     }
   }
 
@@ -640,6 +659,7 @@ class FreelancerBidInjector {
 
     // Insert the button
     insertLocation.appendChild(this.pollingButton);
+    
     this.isPollingButtonInjected = true;
     console.log('Freelancer Bid Writer: Polling button injected successfully, state:', this.isPolling);
     
@@ -788,8 +808,13 @@ class FreelancerBidInjector {
     // Start the polling interval
     this.pollingInterval = setInterval(() => {
       console.log('Freelancer Bid Writer: Auto refreshing page...');
-      window.location.reload();
-    }, 10000); // 10 seconds
+      // Check projects before reloading
+      this.checkProjectsOnPageLoad();
+      // Wait a moment for notification sound to play, then reload
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    }, 20000); // 20 seconds
   }
 
   stopPolling() {
@@ -892,7 +917,7 @@ class FreelancerBidInjector {
     
     // Remove all injected elements
     const elements = document.querySelectorAll(
-      '.freelancer-ai-bid-btn, .freelancer-ai-btn-container, .freelancer-polling-btn, .freelancer-polling-container, .freelancer-polling-header-container'
+      '.freelancer-ai-bid-btn, .freelancer-ai-btn-container, .freelancer-polling-btn, .freelancer-polling-container, .freelancer-polling-header-container, .freelancer-audio-prompt'
     );
     elements.forEach(el => el.remove());
     
@@ -901,12 +926,450 @@ class FreelancerBidInjector {
     this.isPollingButtonInjected = false;
     this.isPolling = false;
   }
+
+  // New project monitoring functionality
+  extractTopProjects() {
+    const projects = [];
+    
+    // Updated selectors for the actual freelancer.in structure
+    const projectSelectors = [
+      'fl-project-contest-card.ProjectCard',
+      '.ProjectCard',
+      'a[href*="/projects/"]',
+      '.Card',
+      '[data-testid="project-card"]'
+    ];
+    
+    let projectElements = [];
+    for (const selector of projectSelectors) {
+      projectElements = document.querySelectorAll(selector);
+      if (projectElements.length > 0) {
+        console.log('Freelancer Bid Writer: Found projects with selector:', selector);
+        break;
+      }
+    }
+    
+    console.log('Freelancer Bid Writer: Found', projectElements.length, 'project elements');
+    
+    // Extract top 2 projects
+    for (let i = 0; i < Math.min(2, projectElements.length); i++) {
+      const projectElement = projectElements[i];
+      const project = this.extractProjectData(projectElement);
+      if (project) {
+        projects.push(project);
+      }
+    }
+    
+    return projects;
+  }
+
+  extractProjectData(projectElement) {
+    try {
+      const project = {
+        title: '',
+        timePosted: '',
+        bidCount: 0,
+        clientRating: '',
+        element: projectElement
+      };
+
+      // Extract title - updated for actual freelancer.in structure
+      const titleSelectors = [
+        'fl-heading h2',
+        'h2[data-weight="bold"]',
+        '.Title-text h2',
+        'h2',
+        '.JobSearchCard-primary-heading a',
+        '.Card-heading a',
+        'a[data-testid="project-title"]'
+      ];
+      
+      for (const selector of titleSelectors) {
+        const titleElement = projectElement.querySelector(selector);
+        if (titleElement) {
+          project.title = titleElement.textContent.trim();
+          console.log('Freelancer Bid Writer: Found title with selector:', selector, ':', project.title);
+          break;
+        }
+      }
+
+      // Extract time posted - updated for actual structure
+      const timeSelectors = [
+        'fl-relative-time span',
+        'fl-relative-time',
+        '.UrgentProject fl-relative-time',
+        '.UrgentProject span',
+        'span:contains("ago")',
+        '.JobSearchCard-primary-heading-days',
+        '.Card-time',
+        '.time-posted',
+        '[data-testid="time-posted"]'
+      ];
+      
+      for (const selector of timeSelectors) {
+        const timeElement = projectElement.querySelector(selector);
+        if (timeElement) {
+          const timeText = timeElement.textContent.trim();
+          if (timeText.includes('minute') || timeText.includes('second') || timeText.includes('hour') || timeText.includes('day')) {
+            project.timePosted = timeText;
+            console.log('Freelancer Bid Writer: Found time with selector:', selector, ':', project.timePosted);
+            break;
+          }
+        }
+      }
+
+      // Extract bid count - updated for actual structure
+      const bidSelectors = [
+        '.BidEntryData [class*="NativeElement"]',
+        '.BidEntryData div',
+        'fl-text.BidEntryData div',
+        '.JobSearchCard-secondary-price',
+        '.Card-bids',
+        '[data-testid="bid-count"]'
+      ];
+      
+      for (const selector of bidSelectors) {
+        const bidElement = projectElement.querySelector(selector);
+        if (bidElement) {
+          const bidText = bidElement.textContent.trim();
+          console.log('Freelancer Bid Writer: Checking bid text:', bidText);
+          if (bidText.includes('bid')) {
+            const bidMatch = bidText.match(/(\d+)\s*bid/);
+            if (bidMatch) {
+              project.bidCount = parseInt(bidMatch[1]);
+              console.log('Freelancer Bid Writer: Found bid count with selector:', selector, ':', project.bidCount);
+              break;
+            }
+          }
+        }
+      }
+
+      // Extract client rating
+      const ratingSelectors = [
+        '.UserAccountDisplayCard-data [class*="star"]',
+        '.UserAccountDisplayCard [class*="rating"]', 
+        '.EmployerCard [class*="star"]',
+        '.ClientCard [class*="rating"]',
+        '[class*="star"][class*="rating"]',
+        '.rating-stars',
+        '[data-testid="client-rating"]'
+      ];
+      
+      for (const selector of ratingSelectors) {
+        const ratingElement = projectElement.querySelector(selector);
+        if (ratingElement) {
+          const ratingText = ratingElement.textContent.trim();
+          const ratingMatch = ratingText.match(/(\d+(?:\.\d+)?)\s*\/?\s*(?:5|star|stars?)?/i);
+          if (ratingMatch) {
+            project.clientRating = ratingMatch[1] + '/5';
+            console.log('Freelancer Bid Writer: Found client rating with selector:', selector, ':', project.clientRating);
+            break;
+          }
+        }
+      }
+
+      // If no specific rating found, look for star patterns in the entire element
+      if (!project.clientRating) {
+        const allText = projectElement.textContent;
+        const starMatch = allText.match(/(\d+(?:\.\d+)?)\s*(?:stars?|star|\/5)/i);
+        if (starMatch) {
+          project.clientRating = starMatch[1] + '/5';
+          console.log('Freelancer Bid Writer: Found client rating in text:', project.clientRating);
+        } else {
+          project.clientRating = 'N/A';
+        }
+      }
+
+      console.log('Freelancer Bid Writer: Extracted project:', project);
+      return project;
+    } catch (error) {
+      console.error('Freelancer Bid Writer: Error extracting project data:', error);
+      return null;
+    }
+  }
+
+  isProjectRecent(timePosted) {
+    if (!timePosted) return false;
+    // Parse time posted text (e.g., "1 minute", "1 minute ago", "30 seconds ago", "2 hours ago")
+    const lowerTime = timePosted.toLowerCase();
+    
+    console.log('Freelancer Bid Writer: Checking if recent:', timePosted);
+    
+    // Check for seconds
+    if (lowerTime.includes('second')) {
+      console.log('Freelancer Bid Writer: Project posted in seconds - considered recent');
+      return true; // Any seconds count as recent
+    }
+    
+    // Check for minutes
+    if (lowerTime.includes('minute')) {
+      const minuteMatch = lowerTime.match(/(\d+)\s*minute/);
+      if (minuteMatch) {
+        const minutes = parseInt(minuteMatch[1]);
+        const isRecent = minutes <= 10;
+        console.log('Freelancer Bid Writer: Project posted', minutes, 'minutes ago, recent:', isRecent);
+        return isRecent; // 2 minutes or less
+      }
+      // If we can't parse the number but it says "minute", assume it's 1 minute
+      console.log('Freelancer Bid Writer: Found "minute" without number, assuming recent');
+      return true;
+    }
+    
+    // Check for "just now", "now", etc.
+    if (lowerTime.includes('just now') || lowerTime.includes('now')) {
+      console.log('Freelancer Bid Writer: Project posted just now - considered recent');
+      return true;
+    }
+    
+    // If it mentions hours, days, weeks, etc., it's not recent
+    if (lowerTime.includes('hour') || lowerTime.includes('day') || 
+        lowerTime.includes('week') || lowerTime.includes('month')) {
+      console.log('Freelancer Bid Writer: Project posted in hours/days/weeks - not recent');
+      return false;
+    }
+    
+    console.log('Freelancer Bid Writer: Could not determine if recent, assuming not recent');
+    return false;
+  }
+
+  checkProjectCriteria(projects) {
+    const qualifyingProjects = [];
+    
+    for (const project of projects) {
+      const isRecent = this.isProjectRecent(project.timePosted);
+      const hasLowBids = project.bidCount <= 20;
+      
+      console.log('Freelancer Bid Writer: Checking project:', {
+        title: project.title,
+        timePosted: project.timePosted,
+        bidCount: project.bidCount,
+        isRecent,
+        hasLowBids
+      });
+      
+      if (isRecent && hasLowBids) {
+        qualifyingProjects.push(project);
+      }
+    }
+    
+    return qualifyingProjects;
+  }
+
+
+  sendNotificationToBackground() {
+    try {
+      // Send message to background script to handle notification
+      chrome.runtime.sendMessage({
+        action: 'playNotification',
+        data: {
+          title: 'New Qualifying Freelancer Project!',
+          message: 'Found a recent project with low bid count on freelancer.in'
+        }
+      }, (response) => {
+        if (chrome.runtime.lastError) {
+          console.log('Freelancer Bid Writer: Background script not available:', chrome.runtime.lastError.message);
+        } else {
+          console.log('Freelancer Bid Writer: Notification sent to background script');
+        }
+      });
+    } catch (error) {
+      console.error('Freelancer Bid Writer: Error sending notification to background:', error);
+    }
+  }
+
+  async showBrowserNotification(projectData = null) {
+    try {
+      console.log('Freelancer Bid Writer: Attempting to show browser notification...');
+      console.log('Freelancer Bid Writer: Notification support:', 'Notification' in window);
+      console.log('Freelancer Bid Writer: Current permission:', Notification.permission);
+
+      if (!('Notification' in window)) {
+        console.log('Freelancer Bid Writer: Browser notifications not supported');
+        return false;
+      }
+
+      // Request permission if not already granted
+      if (Notification.permission === 'default') {
+        console.log('Freelancer Bid Writer: Requesting notification permission...');
+        const permission = await Notification.requestPermission();
+        console.log('Freelancer Bid Writer: Permission result:', permission);
+      }
+
+      if (Notification.permission === 'granted') {
+        console.log('Freelancer Bid Writer: Creating notification...');
+        
+        // Prepare notification content
+        let title = '?? New Freelancer Project Alert!';
+        let body = 'Found a recent project with low bid count. Check freelancer.in now!';
+        
+        if (projectData) {
+          title = `${projectData.title || 'New Project'}`;
+          body = `${projectData.timePosted || 'Recently posted'} | ${projectData.bidCount || 0} bids | Client: ${projectData.clientRating || 'N/A'}`;
+        }
+        
+        const notification = new Notification(title, {
+          body: body,
+          tag: 'freelancer-project-alert-' + Date.now(), // Make unique to avoid blocking
+          requireInteraction: false, // Don't require interaction for better UX
+          silent: false, // Explicitly allow sound
+          vibrate: [200, 100, 200] // Add vibration for mobile
+        });
+        
+        // Play notification audio file
+        try {
+          const audio = new Audio(chrome.runtime.getURL('notif.mp3'));
+          audio.volume = 0.8;
+          audio.play();
+        } catch (error) {
+          console.log('Freelancer Bid Writer: Could not play notification audio:', error);
+        }
+
+        console.log('Freelancer Bid Writer: Notification created successfully');
+
+        // Auto-close after 8 seconds
+        setTimeout(() => {
+          notification.close();
+          console.log('Freelancer Bid Writer: Notification auto-closed');
+        }, 8000);
+
+        // Handle click to focus freelancer.in tab
+        notification.onclick = () => {
+          console.log('Freelancer Bid Writer: Notification clicked');
+          window.focus();
+          notification.close();
+        };
+
+        // Handle errors
+        notification.onerror = (error) => {
+          console.error('Freelancer Bid Writer: Notification error:', error);
+        };
+
+        // Handle show event
+        notification.onshow = () => {
+          console.log('Freelancer Bid Writer: Notification displayed successfully');
+        };
+
+        return true;
+      } else {
+        console.log('Freelancer Bid Writer: Notification permission denied:', Notification.permission);
+        return false;
+      }
+    } catch (error) {
+      console.error('Freelancer Bid Writer: Error showing browser notification:', error);
+      return false;
+    }
+  }
+
+  checkProjectsOnPageLoad() {
+    // Only check if we're on a project listing page
+    if (!this.isProjectListingPage()) {
+      console.log('Freelancer Bid Writer: Not on project listing page, skipping check. URL:', window.location.href);
+      return;
+    }
+    
+    console.log('Freelancer Bid Writer: Checking projects for notification criteria...');
+    
+    // Wait a bit for the page to fully load
+    setTimeout(() => {
+      try {
+        const topProjects = this.extractTopProjects();
+        console.log('Freelancer Bid Writer: Extracted', topProjects.length, 'projects:', topProjects);
+        
+        if (topProjects.length > 0) {
+          const qualifyingProjects = this.checkProjectCriteria(topProjects);
+          
+          if (qualifyingProjects.length > 0) {
+            console.log('Freelancer Bid Writer: Found', qualifyingProjects.length, 'qualifying projects!', qualifyingProjects);
+            this.showBrowserNotification(qualifyingProjects[0]); // Pass the first qualifying project data
+ 
+            // Show a visual indication as well
+            // this.showProjectNotification(qualifyingProjects);
+          } else {
+            console.log('Freelancer Bid Writer: No qualifying projects found');
+          }
+        } else {
+          console.log('Freelancer Bid Writer: No projects extracted, checking page structure...');
+          // Debug: log what elements we can find
+          const allCards = document.querySelectorAll('fl-project-contest-card, .ProjectCard, .Card');
+          console.log('Freelancer Bid Writer: Found', allCards.length, 'potential project cards');
+          if (allCards.length > 0) {
+            console.log('Freelancer Bid Writer: First card HTML:', allCards[0].outerHTML.substring(0, 500));
+          }
+        }
+      } catch (error) {
+        console.error('Freelancer Bid Writer: Error in checkProjectsOnPageLoad:', error);
+      }
+    }, 3000); // Wait 3 seconds for page to load
+  }
+
+  // // Test function to manually trigger notifications
+  // testFreelancerNotification() {
+  //   console.log('Freelancer Bid Writer: Testing notification system...');
+  //   this.playNotificationSound();
+  //   this.showProjectNotification([{
+  //     title: 'Test Project',
+  //     timePosted: '1 minute ago',
+  //     bidCount: 5
+  //   }]);
+  // }
+
+  // Test function to check notification permissions and system
+  async checkFreelancerNotificationStatus() {
+    console.log('=== Freelancer Notification System Status ===');
+    console.log('Browser notification support:', 'Notification' in window);
+    console.log('Current permission:', Notification?.permission);
+    console.log('Audio context available:', !!this.audioContext);
+    console.log('Preloaded audio available:', !!this.preloadedAudio);
+    
+    // Test browser notification
+    if (Notification?.permission === 'granted') {
+      console.log('Testing browser notification...');
+      const testNotification = new Notification('Test Notification', {
+        body: 'This is a test of the freelancer notification system',
+        silent: false
+      });
+      setTimeout(() => testNotification.close(), 3000);
+    } else {
+      console.log('Browser notifications not granted. Permission:', Notification?.permission);
+    }
+    
+    // Test background notification
+    console.log('Testing background notification...');
+    this.sendNotificationToBackground();
+    
+    return {
+      browserNotifications: Notification?.permission === 'granted',
+      audioContext: !!this.audioContext,
+      preloadedAudio: !!this.preloadedAudio
+    };
+  }
 }
 
 // Ensure single instance
 if (!window.freelancerBidInjector) {
   console.log('Freelancer Bid Writer: Content script loaded');
   window.freelancerBidInjector = new FreelancerBidInjector();
+  
+  // Add global testing functions for notifications
+  window.testFreelancerNotification = () => {
+    console.log('Freelancer Bid Writer: Testing notification system...');
+    window.freelancerBidInjector.playNotificationSound();
+    window.freelancerBidInjector.showProjectNotification([
+      { title: 'Test Project 1', timePosted: '1 minute', bidCount: 5 },
+      { title: 'Test Project 2', timePosted: '30 seconds', bidCount: 3 }
+    ]);
+  };
+  
+  window.checkFreelancerNotificationStatus = () => {
+    return window.freelancerBidInjector.checkFreelancerNotificationStatus();
+  };
+
+  console.log('Freelancer Bid Writer: Test functions available:');
+  console.log('- testFreelancerNotification() - Test full notification system');
+  console.log('- testFreelancerAudio() - Test audio file only');
+  console.log('- enableFreelancerAudio() - Manually enable audio permissions');
+  console.log('- checkFreelancerAudioStatus() - Check current audio permission status');
+  console.log('- checkFreelancerNotificationStatus() - Check notification system status');
 } else {
   console.log('Freelancer Bid Writer: Instance already exists, reinitializing');
   window.freelancerBidInjector.init();
