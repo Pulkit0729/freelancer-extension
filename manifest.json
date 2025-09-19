@@ -23,7 +23,19 @@
         "https://*.freelancer.in/*",
         "https://freelancer.in/*"
       ],
-      "js": ["content.js"],
+      "js": [
+        "modules/event-bus.js",
+        "modules/storage-manager.js",
+        "modules/url-monitor.js",
+        "modules/project-extractor.js",
+        "modules/notification-manager.js",
+        "modules/polling-manager.js",
+        "modules/ui-injector.js",
+        "modules/dom-monitor.js",
+        "modules/client-side-filter.js",
+        "modules/filter-ui-injector.js",
+        "content.js"
+      ],
       "css": ["styles.css"],
       "run_at": "document_start"
     }
@@ -34,7 +46,11 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["styles.css", "notif.mp3"],
+      "resources": [
+        "styles.css", 
+        "notif.mp3",
+        "modules/*.js"
+      ],
       "matches": ["https://*.freelancer.in/*", "https://freelancer.in/*"]
     }
   ]

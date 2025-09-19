@@ -63,7 +63,6 @@ class BidWriterAPI {
       }
       
       const rawContent = data.choices[0].message.content;
-      console.log('Raw content:', rawContent);
       
       // Parse the JSON response to extract the bid
       try {
@@ -141,7 +140,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   // Handle notification requests from content script
   if (request.action === 'playNotification') {
-    console.log('Freelancer Bid Writer Background: Received notification request');
     
     // Create browser notification from background script
     chrome.notifications.create({
@@ -156,7 +154,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         console.error('Freelancer Bid Writer Background: Error creating notification:', chrome.runtime.lastError);
         sendResponse({ success: false, error: chrome.runtime.lastError.message });
       } else {
-        console.log('Freelancer Bid Writer Background: Notification created:', notificationId);
         sendResponse({ success: true, notificationId });
       }
     });
@@ -167,5 +164,4 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 // Installation handler
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('Freelancer Bid Writer extension installed');
 });

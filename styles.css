@@ -100,8 +100,304 @@
   }
 }
 
+/* Custom Filter Styles */
+.freelancer-custom-filters {
+  border-top: 1px solid var(--color-border-light, #e0e0e0);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+
+.freelancer-custom-filter-section {
+  margin-bottom: 16px;
+}
+
+.freelancer-custom-filter-section .FilterLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.freelancer-custom-filter-section .FilterLabel p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-foreground, #333);
+}
+
+.freelancer-clear-custom-filters {
+  font-size: 12px !important;
+  color: var(--color-text-light, #666) !important;
+  text-decoration: underline;
+  background: none !important;
+  border: none !important;
+  cursor: pointer;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.freelancer-clear-custom-filters:hover {
+  color: var(--color-primary, #1772eb) !important;
+}
+
+/* Checkbox styling to match Freelancer.in */
+.freelancer-custom-filter-section .CheckboxContainer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.freelancer-custom-filter-section .CheckboxLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-foreground, #333);
+  margin: 0;
+}
+
+.freelancer-custom-filter-section .CheckboxEffect {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border-mid, #bcc5d3);
+  border-radius: 3px;
+  position: relative;
+  background: white;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.freelancer-custom-filter-section input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.freelancer-custom-filter-section input[type="checkbox"]:checked + .CheckboxLabel .CheckboxEffect {
+  background-color: var(--color-secondary, #1772eb);
+  border-color: var(--color-secondary, #1772eb);
+}
+
+.freelancer-custom-filter-section input[type="checkbox"]:checked + .CheckboxLabel .CheckboxEffect::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 4px;
+  height: 8px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Input styling to match Freelancer.in */
+.freelancer-custom-filter-section .InputInner {
+  width: 100%;
+}
+
+.freelancer-custom-filter-section .InputContainer {
+  width: 100%;
+  border: 1px solid var(--color-border-mid, #bcc5d3);
+  border-radius: 4px;
+  background: white;
+  transition: border-color 0.2s ease;
+}
+
+.freelancer-custom-filter-section .InputContainer:focus-within {
+  border-color: var(--color-secondary, #1772eb);
+  box-shadow: 0 0 0 1px var(--color-secondary, #1772eb);
+}
+
+.freelancer-custom-filter-section .NativeElementContainer {
+  width: 100%;
+}
+
+.freelancer-exclude-keywords-input {
+  width: 100% !important;
+  padding: 8px 12px !important;
+  border: none !important;
+  outline: none !important;
+  font-size: 14px !important;
+  color: var(--color-foreground, #333) !important;
+  background: transparent !important;
+  border-radius: 4px !important;
+}
+
+.freelancer-exclude-keywords-input::placeholder {
+  color: var(--color-text-light, #666) !important;
+  font-size: 13px !important;
+}
+
+/* Filter status indicator */
+.freelancer-filter-status {
+  background: #e3f2fd !important;
+  border: 1px solid #2196f3 !important;
+  border-radius: 4px !important;
+  padding: 8px 12px !important;
+  margin: 8px 0 !important;
+  font-size: 12px !important;
+  color: #1976d2 !important;
+  text-align: center !important;
+  z-index: 1000 !important;
+  position: relative !important;
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* Keyword tag system styles */
+.freelancer-keyword-tags {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin-top: 8px !important;
+  min-height: 24px !important;
+}
+
+.freelancer-keyword-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  background: var(--color-primary-light, #e3f2fd) !important;
+  border: 1px solid var(--color-primary, #2196f3) !important;
+  border-radius: 16px !important;
+  padding: 4px 8px 4px 12px !important;
+  font-size: 12px !important;
+  color: var(--color-primary-dark, #1565c0) !important;
+  gap: 6px !important;
+  max-width: 200px !important;
+  animation: tagSlideIn 0.2s ease-out;
+}
+
+.freelancer-keyword-tag .keyword-text {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+
+.freelancer-keyword-tag .keyword-remove {
+  background: none !important;
+  border: none !important;
+  color: var(--color-primary-dark, #1565c0) !important;
+  cursor: pointer !important;
+  font-size: 16px !important;
+  font-weight: bold !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 16px !important;
+  height: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  transition: all 0.15s ease !important;
+}
+
+.freelancer-keyword-tag .keyword-remove:hover {
+  background: var(--color-primary, #2196f3) !important;
+  color: white !important;
+  transform: scale(1.1) !important;
+}
+
+.freelancer-keyword-tag .keyword-remove:active {
+  transform: scale(0.95) !important;
+}
+
+@keyframes tagSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Empty state for keyword tags */
+.freelancer-keyword-tags:empty::before {
+  content: "No keywords excluded";
+  color: var(--color-text-light, #666) !important;
+  font-size: 11px !important;
+  font-style: italic !important;
+  padding: 4px 0 !important;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .freelancer-custom-filters {
+    padding: 12px;
+    margin: 8px 0;
+  }
+  
+  .freelancer-keyword-tags {
+    gap: 4px !important;
+  }
+  
+  .freelancer-keyword-tag {
+    font-size: 11px !important;
+    padding: 3px 6px 3px 8px !important;
+    max-width: 150px !important;
+  }
+  
+  .freelancer-keyword-tag .keyword-remove {
+    width: 14px !important;
+    height: 14px !important;
+    font-size: 14px !important;
+  }
+}
+
 /* Responsive design */
 @media (max-width: 768px) {
+  .freelancer-custom-filters {
+    padding: 12px;
+    margin: 8px 0;
+  }
+  
+  .freelancer-keyword-tags {
+    gap: 4px !important;
+  }
+  
+  .freelancer-keyword-tag {
+    font-size: 11px !important;
+    padding: 3px 6px 3px 8px !important;
+    max-width: 150px !important;
+  }
+  
+  .freelancer-keyword-tag .keyword-remove {
+    width: 14px !important;
+    height: 14px !important;
+    font-size: 14px !important;
+  }
+  
+  .freelancer-custom-filter-section .FilterLabel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  
+  .freelancer-exclude-keywords-input {
+    font-size: 16px !important; /* Prevents zoom on mobile */
+  }
+  
   .freelancer-ai-bid-btn {
     padding: 8px 12px;
     font-size: 13px;
